@@ -1,0 +1,22 @@
+# Maven build output
+target/
+*.class
+
+# Node
+node_modules/
+dist/
+.env
+.env.local
+
+# IntelliJ
+.idea/
+*.iml
+*.xml
+!pom.xml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
