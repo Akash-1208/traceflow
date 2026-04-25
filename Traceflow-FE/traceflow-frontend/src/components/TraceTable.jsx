@@ -12,13 +12,28 @@ function formatTime(timestamp) {
   })
 }
 
-function TraceTable({ traces, onSelectTrace }) {
+function TraceTable({
+  traces,
+  onSelectTrace,
+  selectedTraceIds = [],
+  onToggleCompare,
+  compareDisabledIds = []
+}) {
+  const canCompare = typeof onToggleCompare === 'function'
+
   return (
     <div className="rounded-xl border overflow-hidden" style={{ borderColor: 'var(--border)' }}>
 
       {/* Header */}
-      <div className="grid grid-cols-5 px-6 py-3 text-xs font-semibold uppercase tracking-widest"
-        style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
+      <div
+        className="grid px-6 py-3 text-xs font-semibold uppercase tracking-widest"
+        style={{
+          gridTemplateColumns: canCompare ? '52px 1fr 1.5fr 1fr 1fr 1fr' : '1fr 1.5fr 1fr 1fr 1fr',
+          backgroundColor: 'var(--bg-secondary)',
+          color: 'var(--text-secondary)'
+        }}
+      >
+        {canCompare && <span>Pick</span>}
         <span>Time</span>
         <span>Trace ID</span>
         <span>Service</span>
@@ -27,37 +42,61 @@ function TraceTable({ traces, onSelectTrace }) {
       </div>
 
       {/* Rows */}
-      {traces.map((trace) => (
-        <div
-          key={trace.traceId}
-          onClick={() => onSelectTrace(trace.traceId)}
-          className="grid grid-cols-5 px-6 py-4 cursor-pointer transition-colors duration-150 border-t items-center"
-          style={{
-            borderColor: 'var(--border)',
-            backgroundColor: 'var(--bg-card)',
-          }}
-          onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--bg-hover)'}
-          onMouseLeave={e => e.currentTarget.style.backgroundColor = 'var(--bg-card)'}
-        >
-          <span className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>
-            {formatTime(trace.timestamp)}
-          </span>
+      {traces.map((trace) => {
+        const isSelected = selectedTraceIds.includes(trace.traceId)
+        const isCompareDisabled = compareDisabledIds.includes(trace.traceId)
 
-          <span className="text-sm font-mono truncate pr-4" style={{ color: 'var(--accent-cyan)' }}>
-            {trace.traceId}
-          </span>
+        return (
+          <div
+            key={trace.traceId}
+            onClick={() => onSelectTrace(trace.traceId)}
+            className="grid px-6 py-4 cursor-pointer transition-colors duration-150 border-t items-center"
+            style={{
+              gridTemplateColumns: canCompare ? '52px 1fr 1.5fr 1fr 1fr 1fr' : '1fr 1.5fr 1fr 1fr 1fr',
+              borderColor: 'var(--border)',
+              backgroundColor: isSelected ? 'rgba(6, 182, 212, 0.08)' : 'var(--bg-card)',
+            }}
+            onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--bg-hover)'}
+            onMouseLeave={e => e.currentTarget.style.backgroundColor = isSelected ? 'rgba(6, 182, 212, 0.08)' : 'var(--bg-card)'}
+          >
+            {canCompare && (
+              <span onClick={e => e.stopPropagation()}>
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  disabled={isCompareDisabled}
+                  onChange={() => onToggleCompare(trace.traceId)}
+                  aria-label={`Select ${trace.traceId} for comparison`}
+                  style={{
+                    width: '16px',
+                    height: '16px',
+                    accentColor: 'var(--accent-cyan)',
+                    cursor: isCompareDisabled ? 'not-allowed' : 'pointer'
+                  }}
+                />
+              </span>
+            )}
 
-          <span className="text-sm" style={{ color: 'var(--text-primary)' }}>
-            {trace.rootServiceName}
-          </span>
+            <span className="text-xs font-mono" style={{ color: 'var(--text-secondary)' }}>
+              {formatTime(trace.timestamp)}
+            </span>
 
-          <StatusBadge status={trace.status} />
+            <span className="text-sm font-mono truncate pr-4" style={{ color: 'var(--accent-cyan)' }}>
+              {trace.traceId}
+            </span>
 
-          <span className="text-sm font-mono" style={{ color: 'var(--text-secondary)' }}>
-            {trace.durationMs}ms
-          </span>
-        </div>
-      ))}
+            <span className="text-sm" style={{ color: 'var(--text-primary)' }}>
+              {trace.rootServiceName}
+            </span>
+
+            <StatusBadge status={trace.status} />
+
+            <span className="text-sm font-mono" style={{ color: 'var(--text-secondary)' }}>
+              {trace.durationMs}ms
+            </span>
+          </div>
+        )
+      })}
     </div>
   )
 }

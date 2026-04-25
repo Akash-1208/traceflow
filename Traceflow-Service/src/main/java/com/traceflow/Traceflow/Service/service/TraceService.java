@@ -3,6 +3,7 @@ package com.traceflow.Traceflow.Service.service;
 
 import com.traceflow.Traceflow.Service.dto.SpanNodeDTO;
 import com.traceflow.Traceflow.Service.dto.TraceDetailDTO;
+import com.traceflow.Traceflow.Service.dto.TraceFilterRequest;
 import com.traceflow.Traceflow.Service.dto.TraceSummaryDTO;
 import com.traceflow.Traceflow.Service.exception.TraceNotFoundException;
 import com.traceflow.Traceflow.Service.model.Span;
@@ -98,6 +99,8 @@ public class TraceService {
                                 .parentSpanId(span.getParentSpanId())
                                 .serviceName(span.getServiceName())
                                 .operationName(span.getOperationName())
+                                .startTime(span.getStartTime())
+                                .endTime(span.getEndTime())
                                 .durationMs(span.getDurationMs())
                                 .status("ERROR".equals(span.getStatus()) ? "ERROR" : "OK")
                                 .errorMessage(span.getErrorMessage())
@@ -153,5 +156,37 @@ public class TraceService {
         return null;
     }
 
+    public List<TraceSummaryDTO> getFilteredTraces(TraceFilterRequest filter) {
+        List<Span> spans;
+
+        // If search query exists, use search — ignore other filters
+        if (filter.getSearch() != null && !filter.getSearch().isBlank()) {
+            spans = spanRepository.searchSpans(filter.getSearch().trim());
+        } else {
+            // Normalize status — frontend sends "ERROR"/"OK", DB stores "ERROR"/"OK"
+            String status = filter.getStatus();
+            if ("ALL".equalsIgnoreCase(status)) status = null;
+
+            spans = spanRepository.findByFilters(
+                    filter.getServiceName(),
+                    status,
+                    filter.getFrom(),
+                    filter.getTo()
+            );
+        }
+
+        // Group by traceId and build summaries — same logic as getTraces()
+        Map<String, List<Span>> grouped = spans.stream()
+                .collect(Collectors.groupingBy(Span::getTraceId));
+
+        return grouped.entrySet().stream()
+                .map(entry -> buildSummary(entry.getKey(), entry.getValue()))
+                .sorted(Comparator.comparing(TraceSummaryDTO::getTimestamp).reversed())
+                .collect(Collectors.toList());
+    }
+
+    public List<String> getServiceNames() {
+        return spanRepository.findDistinctServiceNames();
+    }
 }
 

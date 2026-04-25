@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import FlowDiagram from '../components/FlowDiagram'
+import WaterfallChart from '../components/WaterfallChart'
 import SpanDetailPanel from '../components/SpanDetailPanel'
 import { useTraceDetail } from '../hooks/useTraces'
 
@@ -9,6 +10,7 @@ function TraceDetail({ onLogout }) {
   const navigate = useNavigate()
   const { data: traceDetail, isLoading, isError } = useTraceDetail(traceId)
   const [selectedSpan, setSelectedSpan] = useState(null)
+  const [activeView, setActiveView] = useState('flow')
 
   return (
     <div style={{ backgroundColor: 'var(--bg-primary)', minHeight: '100vh' }}>
@@ -79,19 +81,57 @@ function TraceDetail({ onLogout }) {
 
         {!isLoading && !isError && traceDetail && (
           <>
-            <div className="mb-6">
-              <h1 className="text-2xl font-semibold mb-1"
-                style={{ color: 'var(--text-primary)' }}>
-                Request Journey
-              </h1>
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                {traceDetail.totalSpans} services involved
-              </p>
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-semibold mb-1"
+                  style={{ color: 'var(--text-primary)' }}>
+                  Request Journey
+                </h1>
+                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  {traceDetail.totalSpans} services involved
+                </p>
+              </div>
+
+              <div
+                className="inline-flex rounded-lg border p-1"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-secondary)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setActiveView('flow')}
+                  className="px-3 py-1.5 rounded-md text-sm transition-colors"
+                  style={{
+                    backgroundColor: activeView === 'flow' ? 'var(--bg-hover)' : 'transparent',
+                    color: activeView === 'flow' ? 'var(--text-primary)' : 'var(--text-secondary)'
+                  }}
+                >
+                  Flow
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveView('waterfall')}
+                  className="px-3 py-1.5 rounded-md text-sm transition-colors"
+                  style={{
+                    backgroundColor: activeView === 'waterfall' ? 'var(--bg-hover)' : 'transparent',
+                    color: activeView === 'waterfall' ? 'var(--text-primary)' : 'var(--text-secondary)'
+                  }}
+                >
+                  Waterfall
+                </button>
+              </div>
             </div>
-            <FlowDiagram
-              traceDetail={traceDetail}
-              onSelectSpan={setSelectedSpan}
-            />
+
+            {activeView === 'flow' ? (
+              <FlowDiagram
+                traceDetail={traceDetail}
+                onSelectSpan={setSelectedSpan}
+              />
+            ) : (
+              <WaterfallChart
+                traceDetail={traceDetail}
+                onSelectSpan={setSelectedSpan}
+              />
+            )}
           </>
         )}
       </div>

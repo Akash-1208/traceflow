@@ -92,8 +92,12 @@ function convertTreeToFlow(rootNode, onSelectSpan) {
       type: 'serviceNode',
       position: { x, y },
       data: {
+        spanId: spanNode.spanId,
+        parentSpanId: spanNode.parentSpanId,
         serviceName: spanNode.serviceName,
         operationName: spanNode.operationName,
+        startTime: spanNode.startTime,
+        endTime: spanNode.endTime,
         durationMs: spanNode.durationMs,
         status: spanNode.status,
         errorMessage: spanNode.errorMessage,
@@ -131,7 +135,7 @@ const nodeTypes = { serviceNode: ServiceNode }
 function FlowDiagram({ traceDetail , onSelectSpan }) {
   const { nodes: initialNodes, edges: initialEdges } = convertTreeToFlow(traceDetail.rootNode, onSelectSpan)
 
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes)
+  const [nodes, , onNodesChange] = useNodesState(initialNodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges)
 
   const onConnect = useCallback(

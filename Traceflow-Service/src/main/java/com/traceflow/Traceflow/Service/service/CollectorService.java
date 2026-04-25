@@ -71,9 +71,11 @@ public class CollectorService {
         long durationMs = endMs - startMs;
 
         // Map OTel status code to readable string
-        String status = switch (protoSpan.getStatus().getCode()) {
-            case STATUS_CODE_OK -> "OK";
-            case STATUS_CODE_ERROR -> "ERROR";
+        Long code = getIntAttribute(protoSpan, "http.response.status_code");
+
+        String status = switch (code != null ? code.intValue() : -1) {
+            case 200 -> "OK";
+            case 400, 500 -> "ERROR";
             default -> "UNSET";
         };
 
@@ -112,5 +114,14 @@ public class CollectorService {
             sb.append(String.format("%02x", b));
         }
         return sb.toString();
+    }
+
+    private Long getIntAttribute(Span protoSpan, String key) {
+        for (var attr : protoSpan.getAttributesList()) {
+            if (key.equals(attr.getKey())) {
+                return attr.getValue().getIntValue();
+            }
+        }
+        return null;
     }
 }
